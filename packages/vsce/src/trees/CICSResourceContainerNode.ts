@@ -68,6 +68,14 @@ export class CICSResourceContainerNode<T extends IResource> extends CICSTreeNode
     }
 
     this.buildProperties();
+
+    if (this.containedResource) {
+      this.command = {
+        title: "Inspect Resource",
+        command: "cics-extension-for-zowe.inspectTreeResource",
+        arguments: [this]
+      };
+    }
   }
 
   buildProperties() {

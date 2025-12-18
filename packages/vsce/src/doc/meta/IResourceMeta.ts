@@ -17,13 +17,15 @@ export interface IResourceMeta<T extends IResource> {
   humanReadableNamePlural: string;
   humanReadableNameSingular: string;
 
+  highlightedAttributeMap?: { key: string; value: string; }[];
+
   buildCriteria(criteria: string[], parentResource?: IResource): string;
   getDefaultCriteria(parentResource?: IResource): string;
   getLabel(resource: Resource<T>): string;
   getContext(resource: Resource<T>): string;
   getIconName(resource: Resource<T>): string;
   getName(resource: Resource<T>): string;
-  getHighlights(resource: Resource<T>): { key: string; value: string }[];
+  getHighlights(resource: Resource<T>): { key: string; attribute?: string; value: string; }[];
 
   getCriteriaHistory(): string[];
   appendCriteriaHistory(criteria: string): Promise<void>;

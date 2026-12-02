@@ -77,13 +77,14 @@ jobs:
 
   e2e-test:
     if: (github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository) && !contains(github.event.head_commit.message, '[ci skip]')
-    runs-on: ubuntu-22.04
-    timeout-minutes: 30
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
-      - name: Change workspace folder so wiremock service can write
-        run: |
-          sudo chown -R $USER:$USER $GITHUB_WORKSPACE
-          sudo chmod -R 777 $GITHUB_WORKSPACE
+      - name: Set TEST_RESOURCES path
+        shell: bash
+        # ExTester keeps the VS Code and ChromeDriver downloads, the user data dir, failure screenshots and logs here.
+        # It must stay short: VS Code fails to start when its IPC socket path exceeds 103 bytes.
+        run: echo "TEST_RESOURCES=${{ runner.temp }}/test-resources" >> "$GITHUB_ENV"
 
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -100,22 +101,31 @@ jobs:
       - name: Install Dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Cache VS Code and ChromeDriver
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: |
+            ${{ env.TEST_RESOURCES }}
+            !${{ env.TEST_RESOURCES }}/settings
+            !${{ env.TEST_RESOURCES }}/screenshots
+          key: extester-ubuntu-${{ hashFiles('packages/vsce/__tests__/__e2e__/extester.config.json') }}
+
+      - name: Allow unprivileged user namespace
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+
       - name: Run package
         id: build
         run: pnpm run package
 
-      - name: Install browsers
-        run: pnpm --filter cics-extension-for-zowe exec playwright install --with-deps
-      
       - name: Install SDK
         run: |
-          SDK_TARBALL=$(ls -1 $GITHUB_WORKSPACE/dist/zowe-cics-for-zowe-sdk-*.tgz | head -n 1)
+          SDK_TARBALL=$(ls -1 "$GITHUB_WORKSPACE"/dist/zowe-cics-for-zowe-sdk-*.tgz | head -n 1)
           TEMP_SDK_DIR=$(mktemp -d)
           cd "$TEMP_SDK_DIR"
           npm init -y
           npm install "$SDK_TARBALL"
           node "$GITHUB_WORKSPACE/scripts/sdk-test.js"
-      
+
       - name: Install CLI
         run: |
           npm install -g @zowe/cli@zowe-v3-lts
@@ -126,25 +136,23 @@ jobs:
           zowe cics --help
 
       - name: E2E Tests
-        if: ${{ always() && steps.build.outcome == 'success' }}
+        id: e2e
+        if: ${{ steps.build.outcome == 'success' }}
         run: |
           cd packages/vsce/
           pnpm run test:e2e:setup
-          CI=true pnpm exec playwright test -c __tests__/__e2e__/playwright.config.ts --workers=1
+          xvfb-run --auto-servernum pnpm run test:e2e:run
 
-      - name: Save wiremock logs
-        if: success() || failure()
-        run: docker logs wiremock >& wiremock.log
-
-      - name: Archive E2E screenshots, Wiremock log, and Playwright test report
-        if: success() || failure()
+      - name: Archive E2E screenshots and logs
+        if: ${{ failure() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: e2eLogs
+          if-no-files-found: ignore
           path: |
-            packages/vsce/__tests__/screenshots
-            packages/vsce/playwright-report
-            wiremock.log
+            ${{ env.TEST_RESOURCES }}/screenshots/
+            ${{ env.TEST_RESOURCES }}/settings/logs/
+            ${{ env.TEST_RESOURCES }}/chromedriver.log
 
   release:
     if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref_protected

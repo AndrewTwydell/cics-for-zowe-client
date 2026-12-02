@@ -9,8 +9,3 @@ prebuilds/
 .cics
 .e2e-global-settings
 *.vsix
-
-/test-results/
-/playwright-report/
-__tests__/screenshots/
-__tests__/__e2e__/.vscode/

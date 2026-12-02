@@ -1,0 +1,34 @@
+{
+  "$schema": "./zowe.schema.json",
+  "profiles": {
+    "cics_mock": {
+      "type": "cics",
+      "properties": {
+        "protocol": "http",
+        "host": "localhost",
+        "port": 18080
+      }
+    },
+    "cics_unreachable": {
+      "type": "cics",
+      "properties": {
+        "protocol": "http",
+        "host": "localhost",
+        "port": 18081
+      }
+    },
+    "zosmf_mock": {
+      "type": "zosmf",
+      "properties": {
+        "protocol": "http",
+        "host": "localhost",
+        "port": 18080,
+        "rejectUnauthorized": false,
+        "user": "dummy",
+        "password": "dummy"
+      }
+    }
+  },
+  "defaults": {},
+  "autoStore": false
+}

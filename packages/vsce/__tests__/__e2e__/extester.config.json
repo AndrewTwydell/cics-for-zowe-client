@@ -1,0 +1,24 @@
+{
+  "$schema": "../../../../node_modules/vscode-extension-tester/resources/extester.schema.json",
+  "setup": {
+    "vscodeVersion": "max",
+    "extensionsDir": "../../.extester/extensions",
+    "settings": "./settings.json"
+  },
+  "run": {
+    "vscodeVersion": "max",
+    "extensionsDir": "../../.extester/extensions",
+    "testFiles": [
+      "./tests/**/*.test.ts"
+    ],
+    "settings": "./settings.json",
+    "mochaConfig": "./.mocharc.js",
+    "resources": [
+      "./workspace"
+    ]
+  },
+  "runner": {
+    "testFileGlob": "packages/vsce/__tests__/__e2e__/tests/**/*.test.ts",
+    "runSources": true
+  }
+}

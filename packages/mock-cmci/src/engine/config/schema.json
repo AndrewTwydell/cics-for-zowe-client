@@ -1,0 +1,198 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Mock CMCI server configuration",
+  "description": "Used for the YAML file (--config) and for JSON posted to /__mock/config.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "port": {
+      "description": "Port to listen on. 0 = pick a free port. The --port CLI flag wins.",
+      "type": "integer", "minimum": 0, "maximum": 65535
+    },
+    "latency": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "delayMs": { "description": "Delay added to every CMCI / route response.", "type": "number", "minimum": 0 },
+        "bandwidthBytesPerSec": { "description": "Throttle response bodies to this rate. 0 = unlimited.", "type": "number", "minimum": 0 }
+      }
+    },
+    "topology": {
+      "description": "Plexes and regions. Replaced wholesale by an override.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "plexes": {
+          "description": "An integer (generates PLEX1..N) or an explicit list.",
+          "oneOf": [
+            { "type": "integer", "minimum": 0 },
+            { "type": "array", "items": { "$ref": "#/definitions/plex" } }
+          ]
+        },
+        "regionsPerPlex": { "description": "Only used when plexes is an integer (REGION1..N).", "type": "integer", "minimum": 0 }
+      }
+    },
+    "resources": {
+      "description": "Record generation per resource type. 'defaults' applies to every type.",
+      "type": "object",
+      "properties": {
+        "defaults": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": { "count": { "type": "integer", "minimum": 0 } }
+        }
+      },
+      "additionalProperties": { "$ref": "#/definitions/resourceType" }
+    },
+    "actions": {
+      "description": "Extends data/action-defaults.yaml: <ResourceType>: <ACTION>: { set, show, remove }.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": { "$ref": "#/definitions/action" }
+      }
+    },
+    "rules": {
+      "description": "Ordered CMCI error / partial-response injection; first match wins.",
+      "type": "array",
+      "items": { "$ref": "#/definitions/rule" }
+    },
+    "routes": {
+      "description": "Freestyle raw HTTP endpoints (e.g. /zosmf/*); first match wins.",
+      "type": "array",
+      "items": { "$ref": "#/definitions/route" }
+    }
+  },
+  "definitions": {
+    "scalar": { "type": ["string", "number", "boolean"] },
+    "attributeMap": {
+      "type": "object",
+      "additionalProperties": { "$ref": "#/definitions/scalar" }
+    },
+    "plex": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "regions": { "type": "array", "items": { "type": "string", "minLength": 1 } }
+      }
+    },
+    "resourceType": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "count": { "description": "Generated filler records per region. 0 = none.", "type": "integer", "minimum": 0 },
+        "namePrefix": { "description": "Prefix of generated key values (PROG -> PROG1..).", "type": "string" },
+        "fields": { "description": "Set on every GENERATED record of this type.", "$ref": "#/definitions/attributeMap" },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name"],
+            "properties": {
+              "name": { "description": "Key-field value. Overrides the generated record with that key, else appended.", "type": "string", "minLength": 1 },
+              "in": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": { "plex": { "type": "string" }, "region": { "type": "string" } }
+              },
+              "attributes": { "$ref": "#/definitions/attributeMap" }
+            }
+          }
+        }
+      }
+    },
+    "action": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "set": { "description": "Field changes. \"+1\" / \"-1\" increment; anything else is a literal.", "$ref": "#/definitions/attributeMap" },
+        "show": { "description": "Values shown in the action response only.", "$ref": "#/definitions/attributeMap" },
+        "remove": { "description": "The record disappears.", "type": "boolean" }
+      }
+    },
+    "rule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["then"],
+      "properties": {
+        "name": { "type": "string" },
+        "when": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "op": { "enum": ["get", "action", "put", "delete", "cacheGet"] },
+            "resource": { "type": "string" },
+            "action": { "type": "string" },
+            "params": { "$ref": "#/definitions/attributeMap" },
+            "plex": { "type": "string" },
+            "region": { "type": "string" },
+            "name": { "description": "Glob on the key field of the targeted record(s).", "type": "string" },
+            "criteria": { "description": "Substring/glob on the decoded CRITERIA text.", "type": "string" }
+          }
+        },
+        "then": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "http": { "type": "integer", "minimum": 100, "maximum": 599 },
+            "cmci": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "response": { "type": "integer" },
+                "response1Alt": { "type": "string" },
+                "response2": { "type": "integer" },
+                "response2Alt": { "type": "string" },
+                "resp": { "type": "integer" },
+                "respAlt": { "type": "string" },
+                "resp2": { "type": "integer" },
+                "eibfn": { "type": "string" },
+                "function": { "type": "string" }
+              }
+            },
+            "records": { "enum": ["none", "keep"] },
+            "delayMs": { "type": "number", "minimum": 0 },
+            "times": { "type": "integer", "minimum": 1 },
+            "pass": { "type": "boolean" }
+          }
+        }
+      }
+    },
+    "route": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["then"],
+      "properties": {
+        "name": { "type": "string" },
+        "when": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "method": { "type": "string" },
+            "path": { "type": "string" },
+            "pathRegex": { "type": "string" },
+            "query": { "type": "object", "additionalProperties": { "$ref": "#/definitions/scalar" } },
+            "headers": { "type": "object", "additionalProperties": { "$ref": "#/definitions/scalar" } },
+            "body": { "type": "string" },
+            "bodyRegex": { "type": "string" }
+          }
+        },
+        "then": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "status": { "type": "integer", "minimum": 100, "maximum": 599 },
+            "headers": { "type": "object", "additionalProperties": { "$ref": "#/definitions/scalar" } },
+            "body": { "description": "Object -> JSON; string -> as is." },
+            "bodyFile": { "description": "File config only. Path relative to the config file, read once at load.", "type": "string" },
+            "delayMs": { "type": "number", "minimum": 0 },
+            "times": { "type": "integer", "minimum": 1 }
+          }
+        }
+      }
+    }
+  }
+}

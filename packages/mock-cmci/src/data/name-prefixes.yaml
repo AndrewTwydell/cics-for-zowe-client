@@ -1,0 +1,13 @@
+# Prefix of generated key values (<PREFIX><n>). Types not listed use the first
+# four letters of their key field, upper-cased (program -> PROG1, tranid -> TRAN1).
+# Override per type in config with resources.<Type>.namePrefix.
+CICSLIBRARY: LIB
+CICSLocalFile: LOCFILE
+CICSRemoteFile: REMFILE
+CICSBundle: BUNDLE
+CICSJVMServer: JVMSERV
+CICSJVMEndpoint: JVMEND
+CICSPipeline: PIPE
+CICSTCPIPService: TCPIP
+CICSURIMap: URIMAP
+CICSWebService: WEBSVC

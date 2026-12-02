@@ -1,0 +1,19 @@
+# Type-specific action behaviour, ADDED to what is derived from the schema
+# (see src/engine/actions.js: ENABLE/DISABLE, OPEN/CLOSE, NEWCOPY/PHASEIN,
+# PURGE/FORCEPURGE/KILL/DISCARD need no entry here).
+#
+#   <ResourceType>:
+#     <ACTION>:
+#       set:    { field: value }   # persisted; "+1" / "-1" increment, else literal
+#       show:   { field: value }   # shown in the action response only
+#       remove: true               # the record disappears
+#
+# The user config `actions:` section extends this file with the same shape.
+
+CICSBundle:
+  DISABLE:
+    set: { enabledcount: "0" }
+
+CICSJVMServer:
+  DISABLE:
+    show: { enablestatus: DISABLING }

@@ -19,3 +19,5 @@ dist/*
 packages/vsce/__tests__/__e2e__/resources/extender-extension/*.vsix
 packages/vsce/__tests__/__e2e__/resources/extender-extension/out
 .worktrees/
+packages/vsce/.extester/
+packages/vsce/cics-extension-for-zowe-*.vsix

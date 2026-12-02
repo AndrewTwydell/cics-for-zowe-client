@@ -23,5 +23,8 @@
   "sonarlint.connectedMode.project": {
     "connectionId": "zowe",
     "projectKey": "zowe_cics-for-zowe-client"
-  }
+  },
+  "extesterRunner.testFileGlob": "packages/vsce/__tests__/__e2e__/tests/**.test.ts",
+  "extesterRunner.runSources": true,
+  "extesterRunner.runCommand": "pnpm --filter cics-extension-for-zowe run test:e2e:run ${target}"
 }

@@ -1,0 +1,29 @@
+{
+  "name": "cics-mock-cmci",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Fake CMCI HTTP server for E2E testing",
+  "main": "src/app.js",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "pnpm run test:unit",
+    "test:unit": "jest",
+    "bench": "node scripts/bench.js"
+  },
+  "jest": {
+    "testEnvironment": "node",
+    "testPathIgnorePatterns": ["/node_modules/", "/tmp/"]
+  },
+  "dependencies": {
+    "ajv": "^8.20.0",
+    "fast-xml-parser": "^4.3.2",
+    "js-yaml": "^4.1.0"
+  },
+  "devDependencies": {
+    "jest": "^30.2.0",
+    "nodemon": "^3.1.14"
+  }
+}

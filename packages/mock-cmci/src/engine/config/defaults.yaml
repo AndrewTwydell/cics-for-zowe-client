@@ -1,0 +1,19 @@
+# Built-in defaults — the lowest config layer. Zero-config server:
+# 2 plexes x 5 regions x 10 uniform records of every resource type.
+port: 3000
+
+latency:
+  delayMs: 0
+  bandwidthBytesPerSec: 0
+
+topology:
+  plexes: 2
+  regionsPerPlex: 5
+
+resources:
+  defaults:
+    count: 10
+
+actions: {}
+rules: []
+routes: []

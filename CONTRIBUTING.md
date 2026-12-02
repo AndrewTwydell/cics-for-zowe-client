@@ -71,21 +71,13 @@ To build the project locally, follow these steps:
    pnpm run test:unit
    ```
 
-5. Run e2e tests (or check results in the CI build if you don't have a suitable Docker environment):
+5. Run e2e tests (or check results in the CI build). They use [ExTester](https://github.com/redhat-developer/vscode-extension-tester), which downloads VS Code and drives it with the extension installed:
 
    ```bash
    pnpm run test:e2e
    ```
 
-6. If any e2e tests fail, see more details by using the playwright show-report tool. If the tests failed in CI, you can download the data and replay what happened. From the e2e-test job in GitHub Actions, find the "Archive E2E screenshots, Wiremock log, and Playwright test report" step. This step's logs contain a link to the artifact download URL. Download and unzip the artifact zip.
-
-   Next run playwright's show-report. This opens a web browser that allows you to navigate through the e2e test results and examine any failures:
-
-   ```bash
-   npx playwright show-report <path_to_unzipped_artifact_zip>/packages/vsce/playwright-report/
-   ```
-
-7. Create distributable packages (optional):
+6. Create distributable packages (optional):
    ```bash
    pnpm run package
    ```
@@ -97,24 +89,15 @@ The built packages will be placed in the [`dist` directory](dist):
 
 ### Testing if you don't have a CICS install
 
-Our tests use wiremock to fake up a CICS region and test against. You can test against these using our set of test:e2e scripts (search in [packages/vsce/package.json](https://github.com/zowe/cics-for-zowe-client/blob/main/packages/vsce/package.json)).
+Our e2e tests use a fake CMCI server (`packages/mock-cmci`) to stand in for a CICS region. See the `test:e2e` scripts in [packages/vsce/package.json](https://github.com/zowe/cics-for-zowe-client/blob/main/packages/vsce/package.json).
 
-You need a docker setup locally - on the Mac, we use colima.
-
-Start colima if necessary:
+From within `packages/vsce`:
 ```
-colima start
+pnpm run test:e2e:setup   # one-off: build the vsix files, download VS Code and ChromeDriver, install the extensions
+pnpm run test:e2e:run     # run the tests
+pnpm run test:e2e:dev     # run the tests with a hidden window
 ```
-From within `packages/vsce`...
-Tear down any existing running e2e tests:
-```
-pnpm run test:e2e:teardown
-```
-Run the tests interactively - this will pop up a playwright window where you can play each e2e test:
-```
-pnpm run test:e2e:dev:interactive
-```
-You can also open a browser to http://localhost:1234/ - this will let you use VS Code against the wiremock CICSplex. It's a bit limited but is a useful way to test out the e2e test framework yourself.
+You can also run individual tests from the VS Code Testing view with the ExTester Runner extension. The workspace settings in `.vscode/settings.json` point it at `test:e2e:run`.
 
 ## How to Contribute
 

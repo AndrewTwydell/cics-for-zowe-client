@@ -16,7 +16,6 @@ const baseConfig = require("../../jest.config.ts");
 const conf: Config = {
     ...baseConfig,
     displayName: "Zowe CICS VSCE Unit Tests",
-    testPathIgnorePatterns: [...baseConfig.testPathIgnorePatterns, "<rootDir>/__tests__/playwright"],
 }
 
 module.exports = conf;
